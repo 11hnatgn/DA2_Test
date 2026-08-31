@@ -1,0 +1,12 @@
+# Bỏ qua môi trường ảo và cache
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Bỏ qua dữ liệu thô và dữ liệu xuất ra (Tránh quá tải GitHub)
+data/
+outputs/
+
+# Bỏ qua các file rác của hệ điều hành
+.DS_Store
+Thumbs.db

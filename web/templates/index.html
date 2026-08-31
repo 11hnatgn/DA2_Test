@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Midfielder AI Analytics</title>
+    <style>
+        :root { 
+            --bg-color: #0f172a; 
+            --card-bg: rgba(30, 41, 59, 0.8); 
+            --primary: #00f2c3; 
+            --text-main: #f8fafc; 
+            --text-muted: #94a3b8; 
+            --danger: #ef4444; 
+        }
+        /* Fix Font Tiếng Việt */
+        body { 
+            background: radial-gradient(circle at top left, #1e293b, #0f172a);
+            color: var(--text-main); 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; padding: 40px 20px; 
+            display: flex; justify-content: center; 
+            min-height: 100vh;
+        }
+        .container { width: 100%; max-width: 1100px; display: flex; gap: 30px; align-items: flex-start;}
+        
+        .card { 
+            background: var(--card-bg); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 30px; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3); 
+            flex: 1; 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+        }
+        
+        h2 { color: var(--primary); margin-top: 0; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; font-size: 22px; font-weight: 700;}
+        
+        /* Tabs */
+        .tabs { display: flex; margin-bottom: 25px; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 6px; }
+        .tab { flex: 1; text-align: center; padding: 12px; cursor: pointer; color: var(--text-muted); font-weight: 600; border-radius: 8px; transition: all 0.3s ease; font-size: 14px;}
+        .tab.active { background-color: var(--primary); color: #000; box-shadow: 0 4px 10px rgba(0, 242, 195, 0.3);}
+        .tab-content { display: none; animation: fadeIn 0.4s ease-in-out;}
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Form Elements */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 5px; }
+        .label-title { font-weight: 600; color: #e2e8f0; display: block; font-size: 14px; margin-bottom: 4px;}
+        .label-desc { font-size: 12px; color: #64748b; margin-bottom: 8px; display: block; }
+        
+        /* Fix Dropdown Select */
+        input[type="number"], input[type="file"], select { 
+            width: 100%; padding: 12px; border-radius: 8px; 
+            border: 1px solid rgba(255,255,255,0.1); 
+            background-color: rgba(0,0,0,0.3); color: white; 
+            box-sizing: border-box; font-family: inherit;
+            transition: border 0.3s;
+        }
+        select option { background-color: #1e293b; color: #f8fafc; padding: 10px; }
+        input[type="number"]:focus, select:focus { border-color: var(--primary); outline: none; }
+        
+        /* Fix Button Font Weight */
+        button { 
+            width: 100%; padding: 16px; background-color: var(--primary); color: #000; 
+            border: none; border-radius: 10px; font-size: 16px; font-weight: 600; 
+            cursor: pointer; transition: all 0.3s ease; margin-top: 25px; text-transform: uppercase;
+        }
+        button:hover { background-color: #00c29a; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 242, 195, 0.3); }
+        
+        /* Results */
+        .result-box { display: none; animation: fadeIn 0.5s; }
+        .confidence-badge { display: inline-block; background: rgba(0, 242, 195, 0.15); color: var(--primary); padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; margin-bottom: 10px; border: 1px solid rgba(0, 242, 195, 0.3);}
+        .conf-desc { font-size: 13px; color: #94a3b8; margin-bottom: 25px; font-style: italic; line-height: 1.5; }
+        .dominant { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 25px;}
+        
+        .bar-container { margin-bottom: 16px; }
+        .bar-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; font-weight: 600;}
+        .bar-bg { width: 100%; background-color: rgba(0,0,0,0.4); border-radius: 10px; height: 10px; overflow: hidden;}
+        .bar-fill { height: 100%; background-color: var(--primary); width: 0%; transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);}
+        
+        /* Commentary */
+        .commentary-box { margin-top: 30px; padding: 20px; background-color: rgba(0,0,0,0.2); border-left: 4px solid var(--primary); border-radius: 8px; font-size: 15px; line-height: 1.7; color: #cbd5e1; }
+        
+        /* SHAP Explanation */
+        .shap-box { margin-top: 35px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 25px; }
+        .shap-title { font-size: 15px; color: var(--text-muted); margin-bottom: 20px; font-weight: 700; text-transform: uppercase;}
+        .shap-item { display: flex; align-items: center; margin-bottom: 12px; font-size: 14px;}
+        .shap-name { width: 45%; color: #e2e8f0; font-weight: 600;}
+        .shap-bar-wrapper { width: 55%; display: flex; align-items: center; }
+        .shap-bar { height: 8px; border-radius: 4px; }
+        .shap-positive { background-color: var(--primary); }
+        .shap-negative { background-color: var(--danger); }
+        .shap-value { margin-left: 12px; font-weight: 700; width: 45px; text-align: right; font-size: 13px;}
+        
+        /* Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px;}
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 12px;}
+        tr:hover { background-color: rgba(255,255,255,0.02); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- CỘT TRÁI: NHẬP LIỆU -->
+    <div class="card">
+        <h2>Dữ Liệu Đầu Vào</h2>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('elite')">Cầu Thủ Mẫu</div>
+            <div class="tab" onclick="switchTab('manual')">Nhập Thủ Công</div>
+            <div class="tab" onclick="switchTab('excel')">Upload Excel</div>
+        </div>
+
+        <!-- TAB 1: ELITE DATABASE -->
+        <div id="elite" class="tab-content active">
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 25px; line-height: 1.6;">Chọn một tiền vệ hàng đầu thế giới để load thông số thực tế của họ tại các giải đấu lớn (2020-2024).</p>
+            <div class="form-group">
+                <span class="label-title">Chọn Cầu Thủ</span>
+                <select id="playerSelect">
+                    <option value="">-- Đang tải danh sách --</option>
+                </select>
+            </div>
+            <button type="button" onclick="loadPlayerData()">Phân Tích Cầu Thủ Này</button>
+        </div>
+
+        <!-- TAB 2: NHẬP THỦ CÔNG -->
+        <div id="manual" class="tab-content">
+            <p style="font-size: 13px; color: var(--primary); margin-bottom: 20px;">💡 Tip: Bạn có thể bỏ trống các thông số không biết. AI sẽ tự động bù đắp bằng dữ liệu trung bình.</p>
+            <form id="predictForm">
+                <div class="form-grid">
+                    <div class="form-group"><span class="label-title">Passes (p90)</span><span class="label-desc">Số đường chuyền / 90p</span><input type="number" step="0.01" id="Passes_p90" name="Passes_p90" placeholder="VD: 60.5"></div>
+                    <div class="form-group"><span class="label-title">Def Actions (p90)</span><span class="label-desc">Tắc bóng, cắt bóng / 90p</span><input type="number" step="0.01" id="Def_Actions_p90" name="Def_Actions_p90" placeholder="VD: 5.2"></div>
+                    <div class="form-group"><span class="label-title">Under Pressure (p90)</span><span class="label-desc">Số h.động dưới áp lực / 90p</span><input type="number" step="0.01" id="Under_Pressure_p90" name="Under_Pressure_p90" placeholder="VD: 25.0"></div>
+                    <div class="form-group"><span class="label-title">Avg Pass Length</span><span class="label-desc">Cự ly chuyền TB (Yards)</span><input type="number" step="0.01" id="Avg_Pass_Length" name="Avg_Pass_Length" placeholder="VD: 18.5"></div>
+                    <div class="form-group"><span class="label-title">% Pos Def Third</span><span class="label-desc">Tỷ lệ h.động ở 1/3 sân nhà</span><input type="number" step="0.01" id="%_Pos_Def_Third" name="%_Pos_Def_Third" placeholder="VD: 15.0"></div>
+                    <div class="form-group"><span class="label-title">% Pos Att Third</span><span class="label-desc">Tỷ lệ h.động ở 1/3 sân khách</span><input type="number" step="0.01" id="%_Pos_Att_Third" name="%_Pos_Att_Third" placeholder="VD: 25.0"></div>
+                    <div class="form-group"><span class="label-title">% Prog by Carry</span><span class="label-desc">Tỷ lệ tịnh tiến bằng rê dắt</span><input type="number" step="0.01" id="%_Prog_by_Carry" name="%_Prog_by_Carry" placeholder="VD: 30.0"></div>
+                    <div class="form-group"><span class="label-title">% Pass Long</span><span class="label-desc">Tỷ lệ chuyền dài (>30y)</span><input type="number" step="0.01" id="%_Pass_Long" name="%_Pass_Long" placeholder="VD: 12.0"></div>
+                    <div class="form-group"><span class="label-title">% Pass Switch</span><span class="label-desc">Tỷ lệ chuyển cánh</span><input type="number" step="0.01" id="%_Pass_Switch" name="%_Pass_Switch" placeholder="VD: 2.5"></div>
+                    <div class="form-group"><span class="label-title">% Events in Box</span><span class="label-desc">Tỷ lệ chạm bóng trong vòng cấm</span><input type="number" step="0.01" id="%_Events_in_Box" name="%_Events_in_Box" placeholder="VD: 3.0"></div>
+                </div>
+                <button type="submit">Dự Đoán Phong Cách</button>
+            </form>
+        </div>
+
+        <!-- TAB 3: UPLOAD EXCEL -->
+        <div id="excel" class="tab-content">
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6;">
+                Upload file Excel (.xlsx) chứa các thông số thô. Hệ thống sẽ tự động tính toán p90 và Tỷ trọng (%).<br><br>
+                <span style="color: #e2e8f0; font-size: 12px;"><b>Cột bắt buộc:</b> Player, Minutes_Played, Total_Events, Passes, Prog_Passes, Prog_Carries, Def_Actions, Def_Third_Events, Att_Third_Events, Long_Passes, Switches, Touches_in_Box, Under_Pressure, Avg_Pass_Length.</span>
+            </p>
+            <form id="excelForm">
+                <input type="file" name="file" accept=".xlsx, .xls" required>
+                <button type="submit">Xử Lý Hàng Loạt</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: KẾT QUẢ AI -->
+    <div class="card">
+        <h2>Báo Cáo Tuyển Trạch AI</h2>
+        
+        <!-- Kết quả nhập thủ công / Cầu thủ mẫu -->
+        <div id="resultBox" class="result-box">
+            <div class="confidence-badge" id="confBadge">Độ tin cậy: --%</div>
+            <div class="conf-desc" id="confDesc"></div>
+            
+            <div class="dominant" id="domStyle">Đang xử lý...</div>
+            <div id="barsArea"></div>
+            <div class="commentary-box" id="commentaryText"></div>
+            
+            <!-- SHAP EXPLANATION -->
+            <div class="shap-box">
+                <div class="shap-title">AI Giải Thích (Top 5 Yếu Tố Quyết Định)</div>
+                <div id="shapArea"></div>
+            </div>
+        </div>
+
+        <!-- Kết quả Excel -->
+        <div id="excelResultBox" class="result-box">
+            <table>
+                <thead><tr><th>Cầu thủ</th><th>Phong cách chính</th><th>Độ tin cậy</th></tr></thead>
+                <tbody id="excelTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load danh sách cầu thủ khi mở trang
+window.onload = async () => {
+    const res = await fetch('/get_elite_players');
+    const data = await res.json();
+    if(data.success) {
+        const select = document.getElementById('playerSelect');
+        select.innerHTML = '<option value="">-- Chọn một cầu thủ --</option>';
+        data.players.forEach(p => {
+            select.innerHTML += `<option value="${p}">${p}</option>`;
+        });
+    }
+};
+
+// Chuyển Tab
+function switchTab(tabId) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+    
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('excelResultBox').style.display = 'none';
+}
+
+// Load Data Cầu thủ mẫu
+async function loadPlayerData() {
+    const playerName = document.getElementById('playerSelect').value;
+    if(!playerName) return alert("Vui lòng chọn cầu thủ!");
+    
+    const formData = new FormData();
+    formData.append('player_name', playerName);
+    
+    const res = await fetch('/get_player_data', { method: 'POST', body: formData });
+    const data = await res.json();
+    
+    if(data.success) {
+        for (const [key, value] of Object.entries(data.data)) {
+            if(document.getElementById(key)) document.getElementById(key).value = value;
+        }
+        document.getElementById('predictForm').dispatchEvent(new Event('submit'));
+    }
+}
+
+// Xử lý Form Phân tích
+document.getElementById('predictForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    
+    const response = await fetch('/predict_manual', { method: 'POST', body: formData });
+    const data = await response.json();
+    
+    if(data.success) {
+        document.getElementById('excelResultBox').style.display = 'none';
+        document.getElementById('resultBox').style.display = 'block';
+        
+        document.getElementById('confBadge').innerText = "Độ tin cậy AI: " + data.overall_confidence + "%";
+        document.getElementById('confDesc').innerText = data.conf_explanation;
+        document.getElementById('domStyle').innerText = "Phong cách: " + data.dominant_style;
+        document.getElementById('commentaryText').innerHTML = data.commentary;
+        
+        // Vẽ thanh phần trăm Phong cách
+        let barsHtml = '';
+        data.probabilities.forEach(item => {
+            const isDom = item.style === data.dominant_style;
+            barsHtml += `
+                <div class="bar-container">
+                    <div class="bar-label"><span style="color: ${isDom ? '#fff' : '#94a3b8'}">${item.style}</span><span style="color: ${isDom ? '#00f2c3' : '#94a3b8'}">${item.confidence}%</span></div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: ${item.confidence}%; background-color: ${isDom ? '#00f2c3' : '#475569'}"></div></div>
+                </div>
+            `;
+        });
+        document.getElementById('barsArea').innerHTML = barsHtml;
+
+        // Vẽ thanh SHAP (Giải thích AI)
+        let shapHtml = '';
+        const maxShap = Math.max(...data.shap_data.map(item => Math.abs(item.value)));
+        
+        data.shap_data.forEach(item => {
+            const isPositive = item.value > 0;
+            const colorClass = isPositive ? 'shap-positive' : 'shap-negative';
+            const sign = isPositive ? '+' : '';
+            const width = (Math.abs(item.value) / maxShap) * 100;
+            
+            shapHtml += `
+                <div class="shap-item">
+                    <div class="shap-name">${item.feature}</div>
+                    <div class="shap-bar-wrapper">
+                        <div class="shap-bar ${colorClass}" style="width: ${width}%"></div>
+                        <div class="shap-value" style="color: ${isPositive ? '#00f2c3' : '#ef4444'}">${sign}${item.value.toFixed(2)}</div>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('shapArea').innerHTML = shapHtml;
+        
+    } else {
+        alert("Lỗi: " + data.error);
+    }
+});
+
+// Xử lý Form Upload Excel
+document.getElementById('excelForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    
+    const response = await fetch('/predict_excel', { method: 'POST', body: formData });
+    const data = await response.json();
+    
+    if(data.success) {
+        document.getElementById('resultBox').style.display = 'none';
+        document.getElementById('excelResultBox').style.display = 'block';
+        
+        let rowsHtml = '';
+        data.players.forEach(p => {
+            rowsHtml += `<tr><td><strong style="color:#fff">${p.player}</strong></td><td style="color:#00f2c3">${p.dominant}</td><td>${p.confidence}%</td></tr>`;
+        });
+        document.getElementById('excelTableBody').innerHTML = rowsHtml;
+    } else {
+        alert("Lỗi: " + data.error);
+    }
+});
+</script>
+
+</body>
+</html>
