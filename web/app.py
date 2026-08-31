@@ -18,7 +18,7 @@ explainer = shap.TreeExplainer(rf_model)
 rf_classes = list(rf_model.classes_) # Thứ tự A-Z: ['Ball-Winning Mid', 'Box Crasher', 'Box-to-Box', 'Orchestrator']
 
 # Load Database 16 Hảo thủ
-df_elite = pd.read_csv('../outputs/final_ml_results_v9.csv')
+df_elite = pd.read_csv('final_ml_results_v9.csv')
 elite_players = [
     'Aurélien Djani Tchouaméni', 'João Maria Lobo Alves Palhinha Gonçalves', 'Moisés Isaac Caicedo Corozo',
     'Rodrigo Hernández Cascante', 'Frenkie de Jong', 'Toni Kroos', 'Hakan Çalhanoğlu', 'Joshua Kimmich',
