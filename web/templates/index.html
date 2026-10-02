@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Midfielder AI Analytics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
     <style>
         :root { 
             --bg-color: #0f172a; 
@@ -12,8 +13,8 @@
             --text-main: #f8fafc; 
             --text-muted: #94a3b8; 
             --danger: #ef4444; 
+            --expert: #f59e0b; /* Màu vàng Gold cho chuyên gia */
         }
-        /* Fix Font Tiếng Việt */
         body { 
             background: radial-gradient(circle at top left, #1e293b, #0f172a);
             color: var(--text-main); 
@@ -37,7 +38,6 @@
         
         h2 { color: var(--primary); margin-top: 0; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; font-size: 22px; font-weight: 700;}
         
-        /* Tabs */
         .tabs { display: flex; margin-bottom: 25px; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 6px; }
         .tab { flex: 1; text-align: center; padding: 12px; cursor: pointer; color: var(--text-muted); font-weight: 600; border-radius: 8px; transition: all 0.3s ease; font-size: 14px;}
         .tab.active { background-color: var(--primary); color: #000; box-shadow: 0 4px 10px rgba(0, 242, 195, 0.3);}
@@ -45,13 +45,11 @@
         .tab-content.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* Form Elements */
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .form-group { margin-bottom: 5px; }
         .label-title { font-weight: 600; color: #e2e8f0; display: block; font-size: 14px; margin-bottom: 4px;}
         .label-desc { font-size: 12px; color: #64748b; margin-bottom: 8px; display: block; }
         
-        /* Fix Dropdown Select */
         input[type="number"], input[type="file"], select { 
             width: 100%; padding: 12px; border-radius: 8px; 
             border: 1px solid rgba(255,255,255,0.1); 
@@ -62,7 +60,6 @@
         select option { background-color: #1e293b; color: #f8fafc; padding: 10px; }
         input[type="number"]:focus, select:focus { border-color: var(--primary); outline: none; }
         
-        /* Fix Button Font Weight */
         button { 
             width: 100%; padding: 16px; background-color: var(--primary); color: #000; 
             border: none; border-radius: 10px; font-size: 16px; font-weight: 600; 
@@ -70,7 +67,6 @@
         }
         button:hover { background-color: #00c29a; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 242, 195, 0.3); }
         
-        /* Results */
         .result-box { display: none; animation: fadeIn 0.5s; }
         .confidence-badge { display: inline-block; background: rgba(0, 242, 195, 0.15); color: var(--primary); padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; margin-bottom: 10px; border: 1px solid rgba(0, 242, 195, 0.3);}
         .conf-desc { font-size: 13px; color: #94a3b8; margin-bottom: 25px; font-style: italic; line-height: 1.5; }
@@ -81,31 +77,38 @@
         .bar-bg { width: 100%; background-color: rgba(0,0,0,0.4); border-radius: 10px; height: 10px; overflow: hidden;}
         .bar-fill { height: 100%; background-color: var(--primary); width: 0%; transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);}
         
-        /* Commentary */
-        .commentary-box { margin-top: 30px; padding: 20px; background-color: rgba(0,0,0,0.2); border-left: 4px solid var(--primary); border-radius: 8px; font-size: 15px; line-height: 1.7; color: #cbd5e1; }
+        .commentary-box { margin-top: 20px; padding: 20px; background-color: rgba(0,0,0,0.2); border-left: 4px solid var(--primary); border-radius: 8px; font-size: 15px; line-height: 1.7; color: #cbd5e1; }
         
-        /* SHAP Explanation */
+        /* Expert Commentary Box */
+        .expert-box { margin-top: 25px; padding: 20px; background-color: rgba(245, 158, 11, 0.1); border-left: 4px solid var(--expert); border-radius: 8px; font-size: 15px; line-height: 1.7; color: #fcd34d; display: none; }
+        
         .shap-box { margin-top: 35px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 25px; }
         .shap-title { font-size: 15px; color: var(--text-muted); margin-bottom: 20px; font-weight: 700; text-transform: uppercase;}
-        .shap-item { display: flex; align-items: center; margin-bottom: 12px; font-size: 14px;}
-        .shap-name { width: 45%; color: #e2e8f0; font-weight: 600;}
+        .shap-item { display: flex; align-items: center; margin-bottom: 4px; font-size: 14px;}
+        .shap-name { width: 45%; color: #e2e8f0; font-weight: 600; padding-right: 20px; box-sizing: border-box; line-height: 1.4;}
         .shap-bar-wrapper { width: 55%; display: flex; align-items: center; }
         .shap-bar { height: 8px; border-radius: 4px; }
         .shap-positive { background-color: var(--primary); }
         .shap-negative { background-color: var(--danger); }
         .shap-value { margin-left: 12px; font-weight: 700; width: 45px; text-align: right; font-size: 13px;}
+        .shap-desc { font-size: 12px; color: #94a3b8; font-style: italic; padding-right: 45px; text-align: justify; margin-bottom: 15px; margin-top: 4px; border-left: 2px solid #334155; padding-left: 10px;}
         
-        /* Table */
+        /* Accordion cho Bảng Excel */
         table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px;}
         th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
         th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 12px;}
-        tr:hover { background-color: rgba(255,255,255,0.02); }
+        .accordion-toggle { cursor: pointer; transition: background-color 0.2s; }
+        .accordion-toggle:hover { background-color: rgba(0, 242, 195, 0.1) !important; }
+        .accordion-content { display: none; background-color: rgba(0,0,0,0.2); }
+        .accordion-content.show { display: table-row; animation: fadeIn 0.3s ease-in-out; }
+        .detail-container { padding: 20px; border-left: 2px solid var(--primary); margin: 10px 0; }
+        .toggle-icon { font-size: 12px; color: var(--primary); transition: transform 0.3s; display: inline-block; margin-left: 10px;}
+        .accordion-toggle.active .toggle-icon { transform: rotate(180deg); }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <!-- CỘT TRÁI: NHẬP LIỆU -->
     <div class="card">
         <h2>Dữ Liệu Đầu Vào</h2>
         
@@ -115,7 +118,6 @@
             <div class="tab" onclick="switchTab('excel')">Upload Excel</div>
         </div>
 
-        <!-- TAB 1: ELITE DATABASE -->
         <div id="elite" class="tab-content active">
             <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 25px; line-height: 1.6;">Chọn một tiền vệ hàng đầu thế giới để load thông số thực tế của họ tại các giải đấu lớn (2020-2024).</p>
             <div class="form-group">
@@ -127,10 +129,12 @@
             <button type="button" onclick="loadPlayerData()">Phân Tích Cầu Thủ Này</button>
         </div>
 
-        <!-- TAB 2: NHẬP THỦ CÔNG -->
         <div id="manual" class="tab-content">
             <p style="font-size: 13px; color: var(--primary); margin-bottom: 20px;">💡 Tip: Bạn có thể bỏ trống các thông số không biết. AI sẽ tự động bù đắp bằng dữ liệu trung bình.</p>
             <form id="predictForm">
+                <!-- TRƯỜNG ẨN ĐỂ LƯU TÊN CẦU THỦ MẪU -->
+                <input type="hidden" id="elite_name" name="elite_name" value="">
+                
                 <div class="form-grid">
                     <div class="form-group"><span class="label-title">Passes (p90)</span><span class="label-desc">Số đường chuyền / 90p</span><input type="number" step="0.01" id="Passes_p90" name="Passes_p90" placeholder="VD: 60.5"></div>
                     <div class="form-group"><span class="label-title">Def Actions (p90)</span><span class="label-desc">Tắc bóng, cắt bóng / 90p</span><input type="number" step="0.01" id="Def_Actions_p90" name="Def_Actions_p90" placeholder="VD: 5.2"></div>
@@ -147,7 +151,6 @@
             </form>
         </div>
 
-        <!-- TAB 3: UPLOAD EXCEL -->
         <div id="excel" class="tab-content">
             <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6;">
                 Upload file Excel (.xlsx) chứa các thông số thô. Hệ thống sẽ tự động tính toán p90 và Tỷ trọng (%).<br><br>
@@ -160,27 +163,27 @@
         </div>
     </div>
 
-    <!-- CỘT PHẢI: KẾT QUẢ AI -->
     <div class="card">
-        <h2>Báo Cáo Tuyển Trạch AI</h2>
+        <h2>Phân tích Phong cách cầu thủ</h2>
         
-        <!-- Kết quả nhập thủ công / Cầu thủ mẫu -->
         <div id="resultBox" class="result-box">
             <div class="confidence-badge" id="confBadge">Độ tin cậy: --%</div>
             <div class="conf-desc" id="confDesc"></div>
             
             <div class="dominant" id="domStyle">Đang xử lý...</div>
             <div id="barsArea"></div>
+            
+            <!-- KHUNG GÓC NHÌN CHUYÊN GIA -->
+            <div class="expert-box" id="expertCommentArea"></div>
+            
             <div class="commentary-box" id="commentaryText"></div>
             
-            <!-- SHAP EXPLANATION -->
             <div class="shap-box">
                 <div class="shap-title">AI Giải Thích (Top 5 Yếu Tố Quyết Định)</div>
                 <div id="shapArea"></div>
             </div>
         </div>
 
-        <!-- Kết quả Excel -->
         <div id="excelResultBox" class="result-box">
             <table>
                 <thead><tr><th>Cầu thủ</th><th>Phong cách chính</th><th>Độ tin cậy</th></tr></thead>
@@ -191,7 +194,6 @@
 </div>
 
 <script>
-// Load danh sách cầu thủ khi mở trang
 window.onload = async () => {
     const res = await fetch('/get_elite_players');
     const data = await res.json();
@@ -204,7 +206,6 @@ window.onload = async () => {
     }
 };
 
-// Chuyển Tab
 function switchTab(tabId) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -213,12 +214,19 @@ function switchTab(tabId) {
     
     document.getElementById('resultBox').style.display = 'none';
     document.getElementById('excelResultBox').style.display = 'none';
+    
+    // Xóa tên cầu thủ mẫu khi chuyển sang tab khác
+    if(tabId !== 'elite') {
+        document.getElementById('elite_name').value = "";
+    }
 }
 
-// Load Data Cầu thủ mẫu
 async function loadPlayerData() {
     const playerName = document.getElementById('playerSelect').value;
     if(!playerName) return alert("Vui lòng chọn cầu thủ!");
+    
+    // Gán tên cầu thủ vào trường ẩn
+    document.getElementById('elite_name').value = playerName;
     
     const formData = new FormData();
     formData.append('player_name', playerName);
@@ -234,7 +242,6 @@ async function loadPlayerData() {
     }
 }
 
-// Xử lý Form Phân tích
 document.getElementById('predictForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
@@ -251,7 +258,15 @@ document.getElementById('predictForm').addEventListener('submit', async (e) => {
         document.getElementById('domStyle').innerText = "Phong cách: " + data.dominant_style;
         document.getElementById('commentaryText').innerHTML = data.commentary;
         
-        // Vẽ thanh phần trăm Phong cách
+        // Hiển thị Góc nhìn chuyên gia nếu có
+        const expertBox = document.getElementById('expertCommentArea');
+        if (data.expert_comment) {
+            expertBox.innerHTML = `<strong>🧠 Nhận định chiến thuật:</strong><br>${data.expert_comment}`;
+            expertBox.style.display = 'block';
+        } else {
+            expertBox.style.display = 'none';
+        }
+        
         let barsHtml = '';
         data.probabilities.forEach(item => {
             const isDom = item.style === data.dominant_style;
@@ -264,7 +279,6 @@ document.getElementById('predictForm').addEventListener('submit', async (e) => {
         });
         document.getElementById('barsArea').innerHTML = barsHtml;
 
-        // Vẽ thanh SHAP (Giải thích AI)
         let shapHtml = '';
         const maxShap = Math.max(...data.shap_data.map(item => Math.abs(item.value)));
         
@@ -275,12 +289,15 @@ document.getElementById('predictForm').addEventListener('submit', async (e) => {
             const width = (Math.abs(item.value) / maxShap) * 100;
             
             shapHtml += `
-                <div class="shap-item">
-                    <div class="shap-name">${item.feature}</div>
-                    <div class="shap-bar-wrapper">
-                        <div class="shap-bar ${colorClass}" style="width: ${width}%"></div>
-                        <div class="shap-value" style="color: ${isPositive ? '#00f2c3' : '#ef4444'}">${sign}${item.value.toFixed(2)}</div>
+                <div style="margin-bottom: 15px;">
+                    <div class="shap-item" style="margin-bottom: 4px;">
+                        <div class="shap-name" title="${item.feature_raw}">${item.feature_vi}</div>
+                        <div class="shap-bar-wrapper">
+                            <div class="shap-bar ${colorClass}" style="width: ${width}%"></div>
+                            <div class="shap-value" style="color: ${isPositive ? '#00f2c3' : '#ef4444'}">${sign}${item.value.toFixed(2)}</div>
+                        </div>
                     </div>
+                    <div class="shap-desc">${item.desc}</div>
                 </div>
             `;
         });
@@ -291,7 +308,22 @@ document.getElementById('predictForm').addEventListener('submit', async (e) => {
     }
 });
 
-// Xử lý Form Upload Excel
+function toggleRow(index) {
+    const contentRow = document.getElementById(`detail-${index}`);
+    const toggleRow = document.getElementById(`toggle-${index}`);
+    
+    if (contentRow.classList.contains('show')) {
+        contentRow.classList.remove('show');
+        toggleRow.classList.remove('active');
+    } else {
+        document.querySelectorAll('.accordion-content').forEach(el => el.classList.remove('show'));
+        document.querySelectorAll('.accordion-toggle').forEach(el => el.classList.remove('active'));
+        
+        contentRow.classList.add('show');
+        toggleRow.classList.add('active');
+    }
+}
+
 document.getElementById('excelForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
@@ -304,8 +336,62 @@ document.getElementById('excelForm').addEventListener('submit', async (e) => {
         document.getElementById('excelResultBox').style.display = 'block';
         
         let rowsHtml = '';
-        data.players.forEach(p => {
-            rowsHtml += `<tr><td><strong style="color:#fff">${p.player}</strong></td><td style="color:#00f2c3">${p.dominant}</td><td>${p.confidence}%</td></tr>`;
+        data.players.forEach((p, index) => {
+            rowsHtml += `
+                <tr id="toggle-${index}" class="accordion-toggle" onclick="toggleRow(${index})">
+                    <td><strong style="color:#fff">${p.player}</strong></td>
+                    <td style="color:#00f2c3; font-weight: bold;">${p.dominant}</td>
+                    <td>${p.confidence}% <span class="toggle-icon">▼</span></td>
+                </tr>
+            `;
+            
+            let barsHtml = '';
+            p.probabilities.forEach(item => {
+                const isDom = item.style === p.dominant;
+                barsHtml += `
+                    <div class="bar-container">
+                        <div class="bar-label"><span style="color: ${isDom ? '#fff' : '#94a3b8'}">${item.style}</span><span style="color: ${isDom ? '#00f2c3' : '#94a3b8'}">${item.confidence}%</span></div>
+                        <div class="bar-bg"><div class="bar-fill" style="width: ${item.confidence}%; background-color: ${isDom ? '#00f2c3' : '#475569'}"></div></div>
+                    </div>
+                `;
+            });
+            
+            let shapHtml = '';
+            const maxShap = Math.max(...p.shap_data.map(item => Math.abs(item.value)));
+            p.shap_data.forEach(item => {
+                const isPositive = item.value > 0;
+                const colorClass = isPositive ? 'shap-positive' : 'shap-negative';
+                const sign = isPositive ? '+' : '';
+                const width = (Math.abs(item.value) / maxShap) * 100;
+                
+                shapHtml += `
+                    <div style="margin-bottom: 15px;">
+                        <div class="shap-item" style="margin-bottom: 4px;">
+                            <div class="shap-name" title="${item.feature_raw}">${item.feature_vi}</div>
+                            <div class="shap-bar-wrapper">
+                                <div class="shap-bar ${colorClass}" style="width: ${width}%"></div>
+                                <div class="shap-value" style="color: ${isPositive ? '#00f2c3' : '#ef4444'}">${sign}${item.value.toFixed(2)}</div>
+                            </div>
+                        </div>
+                        <div class="shap-desc">${item.desc}</div>
+                    </div>
+                `;
+            });
+            
+            rowsHtml += `
+                <tr id="detail-${index}" class="accordion-content">
+                    <td colspan="3" style="padding: 0;">
+                        <div class="detail-container">
+                            <div style="margin-bottom: 20px;">${barsHtml}</div>
+                            <div class="commentary-box" style="margin-top: 0; margin-bottom: 20px;">${p.commentary}</div>
+                            <div class="shap-box" style="margin-top: 0; padding-top: 10px;">
+                                <div class="shap-title">Giải Thích Top 5 Yếu Tố Quyết Định</div>
+                                ${shapHtml}
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `;
         });
         document.getElementById('excelTableBody').innerHTML = rowsHtml;
     } else {
